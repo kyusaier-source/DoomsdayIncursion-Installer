@@ -1,0 +1,42 @@
+name: Build Doomsday Incursion Installer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "installer.py"
+      - "payload/**"
+      - ".github/workflows/build-installer.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Decode planet DLC pack
+        shell: pwsh
+        run: |
+          python -c "import base64,pathlib; p=pathlib.Path('payload/doomsdayplanets'); (p/'dlc.rpf').write_bytes(base64.b64decode((p/'dlc.rpf.b64').read_text()))"
+
+      - name: Self-test installer logic
+        run: python installer.py --self-test
+
+      - name: Build single-file exe
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pyinstaller
+          python -m PyInstaller --noconfirm --clean --onefile --windowed `
+            --name DoomsdayIncursion_Installer `
+            --add-data "payload;payload" `
+            installer.py
+
+      - name: Upload exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoomsdayIncursion_Installer
+          path: dist/DoomsdayIncursion_Installer.exe
