@@ -1,5 +1,8 @@
 name: Build Doomsday Incursion Installer
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -40,3 +43,12 @@ jobs:
         with:
           name: DoomsdayIncursion_Installer
           path: dist/DoomsdayIncursion_Installer.exe
+
+      - name: Publish release with changelog
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v4.8
+          name: Doomsday Incursion v4.8
+          body_path: CHANGELOG.md
+          files: dist/DoomsdayIncursion_Installer.exe
